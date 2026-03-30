@@ -1,0 +1,21 @@
+appId: com.ai-video-enhancer.app
+productName: AI Video Enhancer
+directories:
+  output: dist-electron
+files:
+  - electron/**/*.js
+  - .next/standalone/**/*
+  - .next/static/**/*
+  - public/**/*
+win:
+  target:
+    - nsis
+  icon: public/favicon.svg
+linux:
+  target:
+    - AppImage
+    - deb
+  icon: public/favicon.svg
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
