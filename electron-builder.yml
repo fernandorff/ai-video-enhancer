@@ -7,15 +7,21 @@ files:
   - .next/standalone/**/*
   - .next/static/**/*
   - public/**/*
+  - package.json
+asarUnpack:
+  - .next/standalone/**/*
+  - .next/static/**/*
+  - public/**/*
+  - node_modules/**/*
 win:
   target:
     - nsis
-  icon: public/favicon.svg
+  icon: src/app/favicon.ico
 linux:
   target:
     - AppImage
     - deb
-  icon: public/favicon.svg
+  icon: src/app/favicon.ico
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
