@@ -35,4 +35,12 @@ npm run electron:build    # installer in dist-electron/
 
 ## Status
 
-Personal prototype, last changed in April 2026. There are no automated tests and no published release. The Video2X path and the encoder are fixed in the code, and pause and resume call PowerShell.
+Personal prototype, last changed in April 2026, with no automated tests and no published release. The Video2X path and the encoder are fixed in the code, and pause and resume call PowerShell.
+
+Known issues, seen in a test on November 4, 2026 (Video2X 6.4.0, RTX 5070, Windows 11):
+
+- **Jobs end with an error even when the video is fine.** Video2X writes the output and then crashes on exit (code `0xC0000005`), and the app treats that as a failure. The later steps never run, so interpolation and the final file with audio were not reached.
+- **Split jobs fail for the same reason.** Each part hits the crash, so the parts are not rejoined.
+- **A 2x request runs as 3x.** The scale factor is rounded up in `buildVideoProcessingStepsForJob`.
+- **Progress stays near 0%** while the video is processing.
+- **The queue label shows a multiplier as a frame rate** ("24fps → 2fps").
