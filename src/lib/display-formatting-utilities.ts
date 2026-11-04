@@ -53,10 +53,14 @@ export function formatJobSourceToTargetTransformation(enhancementJob: VideoEnhan
     }
   }
 
-  if (enhancementJob.targetOutputWidthPixels && enhancementJob.targetOutputHeightPixels) {
+  if (enhancementJob.resolutionSelectionMode === 'multiplier' && enhancementJob.targetOutputWidthPixels) {
+    targetDisplayParts.push(`${enhancementJob.targetOutputWidthPixels}x`);
+  } else if (enhancementJob.targetOutputWidthPixels && enhancementJob.targetOutputHeightPixels) {
     targetDisplayParts.push(`${enhancementJob.targetOutputWidthPixels}x${enhancementJob.targetOutputHeightPixels}`);
   }
-  if (enhancementJob.targetOutputFramesPerSecond) {
+  if (enhancementJob.framerateSelectionMode === 'multiplier' && enhancementJob.targetOutputFramesPerSecond) {
+    targetDisplayParts.push(`${enhancementJob.targetOutputFramesPerSecond}x fps`);
+  } else if (enhancementJob.targetOutputFramesPerSecond) {
     targetDisplayParts.push(`${enhancementJob.targetOutputFramesPerSecond}fps`);
   }
 

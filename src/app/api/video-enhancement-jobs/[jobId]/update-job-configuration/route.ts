@@ -37,10 +37,14 @@ export async function POST(
     // Rebuild output name from updated config
     const parsedInput = path.parse(job.inputVideoFilePath);
     const labelParts: string[] = [];
-    if (job.targetOutputWidthPixels && job.targetOutputHeightPixels) {
+    if (job.resolutionSelectionMode === 'multiplier' && job.targetOutputWidthPixels) {
+      labelParts.push(`${job.targetOutputWidthPixels}x`);
+    } else if (job.targetOutputWidthPixels && job.targetOutputHeightPixels) {
       labelParts.push(`${job.targetOutputWidthPixels}x${job.targetOutputHeightPixels}`);
     }
-    if (job.targetOutputFramesPerSecond) {
+    if (job.framerateSelectionMode === 'multiplier' && job.targetOutputFramesPerSecond) {
+      labelParts.push(`${job.targetOutputFramesPerSecond}xfps`);
+    } else if (job.targetOutputFramesPerSecond) {
       labelParts.push(`${job.targetOutputFramesPerSecond}fps`);
     }
     const suffix = labelParts.length > 0 ? labelParts.join('_') : 'processed';

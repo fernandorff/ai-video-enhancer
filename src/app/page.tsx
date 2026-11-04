@@ -50,7 +50,9 @@ function DashboardPageContent() {
     let targetHeight: number | null = null;
     let targetFps: number | null = null;
 
-    if (config.resolutionSelectionMode === 'preset') {
+    if (config.resolutionSelectionMode === 'multiplier') {
+      targetWidth = Number(config.resolutionMultiplierValue);
+    } else if (config.resolutionSelectionMode === 'preset') {
       const [w, h] = config.resolutionPresetValue.split('x').map(Number);
       targetWidth = w;
       targetHeight = h;
@@ -58,14 +60,14 @@ function DashboardPageContent() {
       targetWidth = config.customResolutionWidthPixels;
       targetHeight = config.customResolutionHeightPixels;
     }
-    // For 'multiplier' and 'keep_original', width/height stay null (server handles it)
 
-    if (config.framerateSelectionMode === 'preset') {
+    if (config.framerateSelectionMode === 'multiplier') {
+      targetFps = config.framerateMultiplierValue;
+    } else if (config.framerateSelectionMode === 'preset') {
       targetFps = config.frameratePresetValue;
     } else if (config.framerateSelectionMode === 'custom_framerate') {
       targetFps = config.customFramerateValue;
     }
-    // For 'multiplier' and 'keep_original', fps stays null (server handles it)
 
     return {
       targetOutputWidthPixels: targetWidth,

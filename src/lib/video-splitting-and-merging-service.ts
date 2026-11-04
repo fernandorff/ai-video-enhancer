@@ -29,8 +29,10 @@ export async function splitVideoIntoEqualParts(
       '-i', inputVideoFilePath,
       '-t', String(partDurationSeconds),
       '-map', '0:v:0',
-      '-c', 'copy',
-      '-avoid_negative_ts', '1',
+      // Stream copy can only cut on keyframes, which repeats frames across parts. Lossless re-encode cuts exactly.
+      '-c:v', 'libx264',
+      '-preset', 'ultrafast',
+      '-qp', '0',
       '-y', partOutputFilePath,
     ];
 

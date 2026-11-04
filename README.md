@@ -29,18 +29,21 @@ Desktop app that puts a job queue and a live dashboard on top of [Video2X](https
 
 ```bash
 npm ci
-npm run electron:dev      # development
-npm run electron:build    # installer in dist-electron/
+npm run dev    # interface and API at http://localhost:3000
+npm test       # rules for Video2X output, scale factor and exit codes
 ```
+
+The Electron scripts are `npm run electron:dev` and `npm run electron:build`.
 
 ## Status
 
-Personal prototype, last changed in April 2026, with no automated tests and no published release. The Video2X path and the encoder are fixed in the code, and pause and resume call PowerShell.
+Personal prototype with no published release. The Video2X path and the encoder are fixed in the code, and pause and resume call PowerShell.
 
-Known issues, seen in a test on November 4, 2026 (Video2X 6.4.0, RTX 5070, Windows 11):
+Tested on November 4, 2026 with Video2X 6.4.0, an RTX 5070 and Windows 11, through `npm run dev` in the browser, using 640x360 test clips at 24 fps:
 
-- **Jobs end with an error even when the video is fine.** Video2X writes the output and then crashes on exit (code `0xC0000005`), and the app treats that as a failure. The later steps never run, so interpolation and the final file with audio were not reached.
-- **Split jobs fail for the same reason.** Each part hits the crash, so the parts are not rejoined.
-- **A 2x request runs as 3x.** The scale factor is rounded up in `buildVideoProcessingStepsForJob`.
-- **Progress stays near 0%** while the video is processing.
-- **The queue label shows a multiplier as a frame rate** ("24fps → 2fps").
+- **2x upscale plus 2x frame rate (40 s clip):** 1280x720 at 48 fps, same duration, audio kept.
+- **2x upscale split into 2 parts (5 s clip):** 1280x720, 120 frames, same duration as the source, audio kept.
+
+Not tested in that run: the Electron window and installer, pause and resume, the 4x models and subtitles.
+
+Video2X 6.4.0 crashed on exit in those runs after writing a complete video (`0xC0000005`). The app accepts the file when Video2X has reported that the output was written.

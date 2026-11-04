@@ -11,6 +11,12 @@ import {
   VIDEO2X_EXECUTABLE_PATH,
   TEMPORARY_PROCESSING_DIRECTORY_NAME,
 } from './enhancement-configuration-constants';
+import {
+  chooseVideo2xScaleFactor,
+  didVideo2xStepSucceed,
+  VIDEO2X_OUTPUT_LINE_SEPARATOR,
+  VIDEO2X_OUTPUT_WRITTEN_MARKER,
+} from './video2x-output-rules';
 import { extractVideoMetadataWithFfprobe } from './video-metadata-analyzer';
 import {
   mergeAudioAndSubtitlesFromOriginalVideo,
@@ -91,7 +97,7 @@ export function buildVideoProcessingStepsForJob(
 
   if (needsUpscaling && resolvedTargetWidth && resolvedTargetHeight) {
     const widthScaleRatio = resolvedTargetWidth / videoMetadata.videoWidthPixels;
-    const video2xScaleFactor = widthScaleRatio > 2.5 ? 4 : (widthScaleRatio > 1.8 ? 3 : 2);
+    const video2xScaleFactor = chooseVideo2xScaleFactor(widthScaleRatio);
 
     let selectedModelName = enhancementJob.selectedUpscalingModelName;
     // realesrgan-plus and realesrgan-plus-anime only support 4x
@@ -253,7 +259,7 @@ async function runSingleVideoEnhancementJob(enhancementJob: VideoEnhancementJob)
     broadcastVideoEnhancementJobStateUpdated(buildEnhancementJobSummaryForClient(enhancementJob));
 
     const lastStepOutputPath = processingSteps[processingSteps.length - 1].processingStepOutputFilePath;
-    const tempFinalPath = path.join(temporaryProcessingDirectoryPath, `${jobUniqueId}_final.mkv`);
+    const tempFinalPath = path.join(temporaryProcessingDirectoryPath, `${jobUniqueId}_final${path.extname(enhancementJob.outputVideoFilePath) || '.mkv'}`);
     let finalOutputPath = await mergeAudioAndSubtitlesFromOriginalVideo(lastStepOutputPath, enhancementJob.inputVideoFilePath, tempFinalPath);
 
     if (!finalOutputPath) {
@@ -324,8 +330,10 @@ function executeVideoProcessingStep(
     broadcastProcessingLogEntryEmitted('info', `${inputFileName}: Video2X iniciado (PID ${spawnedProcess.pid})`, enhancementJob.enhancementJobId);
 
     let lastProgressUpdateTimestamp = 0;
+    let outputWasWritten = false;
 
     const handleOutputLine = (line: string) => {
+      if (line.includes(VIDEO2X_OUTPUT_WRITTEN_MARKER)) outputWasWritten = true;
       const progressData = parseVideo2xProgressOutputLine(line.trim());
       if (progressData && Date.now() - lastProgressUpdateTimestamp > 500) {
         enhancementJob.processingProgressPercent = progressData.progressPercent;
@@ -344,7 +352,7 @@ function executeVideoProcessingStep(
     let stdoutBuffer = '';
     spawnedProcess.stdout?.on('data', (chunk: Buffer) => {
       stdoutBuffer += chunk.toString();
-      const lines = stdoutBuffer.split('\n');
+      const lines = stdoutBuffer.split(VIDEO2X_OUTPUT_LINE_SEPARATOR);
       stdoutBuffer = lines.pop() ?? '';
       for (const line of lines) handleOutputLine(line);
     });
@@ -352,12 +360,14 @@ function executeVideoProcessingStep(
     let stderrBuffer = '';
     spawnedProcess.stderr?.on('data', (chunk: Buffer) => {
       stderrBuffer += chunk.toString();
-      const lines = stderrBuffer.split('\n');
+      const lines = stderrBuffer.split(VIDEO2X_OUTPUT_LINE_SEPARATOR);
       stderrBuffer = lines.pop() ?? '';
       for (const line of lines) handleOutputLine(line);
     });
 
     spawnedProcess.on('close', (exitCode) => {
+      handleOutputLine(stdoutBuffer);
+      handleOutputLine(stderrBuffer);
       activeProcessesByJobId.delete(enhancementJob.enhancementJobId);
       enhancementJob.activeProcessId = null;
 
@@ -367,7 +377,7 @@ function executeVideoProcessingStep(
         return;
       }
 
-      if (exitCode !== null && exitCode !== 0 && exitCode !== 139) {
+      if (!didVideo2xStepSucceed(exitCode, outputWasWritten)) {
         broadcastProcessingLogEntryEmitted('error', `${inputFileName}: Video2X falhou com codigo ${exitCode}`, enhancementJob.enhancementJobId);
         updateJobStatusWithError(enhancementJob, `Video2X falhou (codigo ${exitCode})`);
         resolve(false);

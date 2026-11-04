@@ -33,19 +33,25 @@ export function EnhancementJobReadyConfiguration({
   onBrowseForOutputDirectory,
 }: EnhancementJobReadyConfigurationProps) {
   const [resolutionMode, setResolutionMode] = useState<ResolutionSelectionMode>(() => deriveResolutionMode(enhancementJob));
-  const [resolutionMultiplier, setResolutionMultiplier] = useState('2');
+  const startsWithResolutionMultiplier = enhancementJob.resolutionSelectionMode === 'multiplier';
+  const startsWithFramerateMultiplier = enhancementJob.framerateSelectionMode === 'multiplier';
+  const [resolutionMultiplier, setResolutionMultiplier] = useState(
+    startsWithResolutionMultiplier && enhancementJob.targetOutputWidthPixels ? String(enhancementJob.targetOutputWidthPixels) : '2'
+  );
   const [resolutionPreset, setResolutionPreset] = useState(
     enhancementJob.targetOutputWidthPixels && enhancementJob.targetOutputHeightPixels
       ? `${enhancementJob.targetOutputWidthPixels}x${enhancementJob.targetOutputHeightPixels}`
       : '1920x1080'
   );
-  const [customWidth, setCustomWidth] = useState(enhancementJob.targetOutputWidthPixels || 1920);
-  const [customHeight, setCustomHeight] = useState(enhancementJob.targetOutputHeightPixels || 1080);
+  const [customWidth, setCustomWidth] = useState((!startsWithResolutionMultiplier && enhancementJob.targetOutputWidthPixels) || 1920);
+  const [customHeight, setCustomHeight] = useState((!startsWithResolutionMultiplier && enhancementJob.targetOutputHeightPixels) || 1080);
 
   const [framerateMode, setFramerateMode] = useState<FramerateSelectionMode>(() => deriveFramerateMode(enhancementJob));
-  const [framerateMultiplier, setFramerateMultiplier] = useState(2);
-  const [frameratePreset, setFrameratePreset] = useState(enhancementJob.targetOutputFramesPerSecond || 60);
-  const [customFramerate, setCustomFramerate] = useState(enhancementJob.targetOutputFramesPerSecond || 60);
+  const [framerateMultiplier, setFramerateMultiplier] = useState(
+    (startsWithFramerateMultiplier && enhancementJob.targetOutputFramesPerSecond) || 2
+  );
+  const [frameratePreset, setFrameratePreset] = useState((!startsWithFramerateMultiplier && enhancementJob.targetOutputFramesPerSecond) || 60);
+  const [customFramerate, setCustomFramerate] = useState((!startsWithFramerateMultiplier && enhancementJob.targetOutputFramesPerSecond) || 60);
 
   const [selectedModel, setSelectedModel] = useState(enhancementJob.selectedUpscalingModelName || 'realesr-animevideov3');
   const [splitCount, setSplitCount] = useState(enhancementJob.videoSplitPartCount || 1);
@@ -71,11 +77,8 @@ export function EnhancementJobReadyConfiguration({
     };
 
     if (currentResMode === 'multiplier') {
-      const mult = Number((overrides.resolutionMultiplierValue as string) ?? resolutionMultiplier);
-      if (enhancementJob.originalVideoWidthPixels && enhancementJob.originalVideoHeightPixels) {
-        configData.targetOutputWidthPixels = enhancementJob.originalVideoWidthPixels * mult;
-        configData.targetOutputHeightPixels = enhancementJob.originalVideoHeightPixels * mult;
-      }
+      configData.targetOutputWidthPixels = Number((overrides.resolutionMultiplierValue as string) ?? resolutionMultiplier);
+      configData.targetOutputHeightPixels = null;
     } else if (currentResMode === 'preset') {
       const presetValue = (overrides.resolutionPresetValue as string) ?? resolutionPreset;
       const [w, h] = presetValue.split('x').map(Number);
@@ -90,10 +93,7 @@ export function EnhancementJobReadyConfiguration({
     }
 
     if (currentFpsMode === 'multiplier') {
-      const mult = Number((overrides.framerateMultiplierValue as number) ?? framerateMultiplier);
-      if (enhancementJob.originalVideoFramesPerSecond) {
-        configData.targetOutputFramesPerSecond = Math.round(enhancementJob.originalVideoFramesPerSecond * mult);
-      }
+      configData.targetOutputFramesPerSecond = Number((overrides.framerateMultiplierValue as number) ?? framerateMultiplier);
     } else if (currentFpsMode === 'preset') {
       configData.targetOutputFramesPerSecond = Number((overrides.frameratePresetValue as number) ?? frameratePreset);
     } else if (currentFpsMode === 'custom_framerate') {
