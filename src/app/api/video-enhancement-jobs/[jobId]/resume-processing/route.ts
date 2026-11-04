@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { findVideoEnhancementJobById } from '@/lib/application-state-persistence-manager';
 import { getActiveProcessForJob, buildEnhancementJobSummaryForClient } from '@/lib/video-enhancement-processor';
 import { broadcastVideoEnhancementJobStateUpdated, broadcastProcessingLogEntryEmitted } from '@/lib/server-sent-events-broadcast-manager';
-import { execFile } from 'node:child_process';
+import { setProcessSuspended } from '@/lib/process-suspension-service';
 import path from 'node:path';
 
 export async function POST(
@@ -23,11 +23,7 @@ export async function POST(
   }
 
   try {
-    if (process.platform === 'win32') {
-      execFile('powershell', ['-Command', `(Get-Process -Id ${activeProcess.pid}).Resume()`], { timeout: 5000 }, () => {});
-    } else {
-      process.kill(activeProcess.pid, 'SIGCONT');
-    }
+    await setProcessSuspended(activeProcess.pid, false);
     job.isProcessingPaused = false;
     const inputFileName = path.basename(job.inputVideoFilePath);
     broadcastProcessingLogEntryEmitted('info', `${inputFileName}: Retomado (PID ${activeProcess.pid})`, jobId);

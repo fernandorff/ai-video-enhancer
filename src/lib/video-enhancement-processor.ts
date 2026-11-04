@@ -36,7 +36,7 @@ import {
   throttledAutoSaveApplicationState,
 } from './application-state-persistence-manager';
 
-const temporaryProcessingDirectoryPath = path.join(process.cwd(), TEMPORARY_PROCESSING_DIRECTORY_NAME);
+const temporaryProcessingDirectoryPath = path.join(process.env.APPLICATION_DATA_DIRECTORY ?? process.cwd(), TEMPORARY_PROCESSING_DIRECTORY_NAME);
 
 // Ensure temp directory exists
 fs.mkdirSync(temporaryProcessingDirectoryPath, { recursive: true });
@@ -331,6 +331,18 @@ function executeVideoProcessingStep(
 
     let lastProgressUpdateTimestamp = 0;
     let outputWasWritten = false;
+    let processFailedToStart = false;
+
+    // Without this listener a missing executable crashes the server and the job stays "processing" forever.
+    spawnedProcess.on('error', (spawnError) => {
+      processFailedToStart = true;
+      activeProcessesByJobId.delete(enhancementJob.enhancementJobId);
+      enhancementJob.activeProcessId = null;
+      const errorMessage = `Nao foi possivel iniciar o Video2X em ${executable}: ${spawnError.message}`;
+      broadcastProcessingLogEntryEmitted('error', `${inputFileName}: ${errorMessage}`, enhancementJob.enhancementJobId);
+      updateJobStatusWithError(enhancementJob, errorMessage);
+      resolve(false);
+    });
 
     const handleOutputLine = (line: string) => {
       if (line.includes(VIDEO2X_OUTPUT_WRITTEN_MARKER)) outputWasWritten = true;
@@ -366,6 +378,7 @@ function executeVideoProcessingStep(
     });
 
     spawnedProcess.on('close', (exitCode) => {
+      if (processFailedToStart) return;
       handleOutputLine(stdoutBuffer);
       handleOutputLine(stderrBuffer);
       activeProcessesByJobId.delete(enhancementJob.enhancementJobId);

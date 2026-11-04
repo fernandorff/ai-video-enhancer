@@ -137,10 +137,13 @@ async function spawnNextJsStandaloneServer(): Promise<void> {
     }
   }
 
-  nextJsServerProcess = spawn('node', [standaloneServerPath], {
+  // Electron's own binary runs the server, so the user does not need Node installed.
+  nextJsServerProcess = spawn(process.execPath, [standaloneServerPath], {
     cwd: standaloneServerDirectory,
     env: {
       ...process.env,
+      ELECTRON_RUN_AS_NODE: '1',
+      APPLICATION_DATA_DIRECTORY: app.getPath('userData'),
       PORT: String(selectedServerPort),
       HOSTNAME: 'localhost',
       NODE_ENV: 'production',

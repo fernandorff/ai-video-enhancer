@@ -7,7 +7,7 @@ import type {
 } from '@/types/video-enhancement-types';
 import { APPLICATION_STATE_FILE_NAME } from './enhancement-configuration-constants';
 
-const applicationStateFilePath = path.join(process.cwd(), APPLICATION_STATE_FILE_NAME);
+const applicationStateFilePath = path.join(process.env.APPLICATION_DATA_DIRECTORY ?? process.cwd(), APPLICATION_STATE_FILE_NAME);
 
 let cachedApplicationState: PersistedApplicationState = createDefaultApplicationState();
 let lastStateSaveTimestamp = 0;

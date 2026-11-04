@@ -18,32 +18,36 @@ Desktop app that puts a job queue and a live dashboard on top of [Video2X](https
 - **External tools run as child processes:** Video2X does the AI work, `ffmpeg` splits and joins, `ffprobe` reads metadata and `nvidia-smi` reports the GPU.
 - **Stack:** TypeScript, React 19, Tailwind CSS 4, shadcn/ui, Electron, electron-builder.
 
+## Download
+
+[Windows installer](https://github.com/fernandorff/ai-video-enhancer/releases/latest) (64-bit). It is not code-signed, so Windows may show a warning before it opens.
+
 ## Requirements
 
-- Windows and an NVIDIA GPU (the encoder is fixed to `hevc_nvenc`)
-- Node.js
-- Video2X at `C:\tools\video2x\video2x.exe` (the path is fixed in `src/lib/enhancement-configuration-constants.ts`)
+The installer brings the app only. You also need:
+
+- An NVIDIA GPU (the encoder is fixed to `hevc_nvenc`)
+- [Video2X 6.4.0](https://github.com/k4yt3x/video2x/releases/tag/6.4.0) unzipped so that `C:\tools\video2x\video2x.exe` exists (the path is fixed in `src/lib/enhancement-configuration-constants.ts`)
 - `ffmpeg`, `ffprobe` and `nvidia-smi` on the `PATH`
 
-## Run
+## Run from source
 
 ```bash
 npm ci
-npm run dev    # interface and API at http://localhost:3000
-npm test       # rules for Video2X output, scale factor and exit codes
+npm run dev              # interface and API at http://localhost:3000
+npm test                 # rules for Video2X output, scale factor and exit codes
+npm run electron:build   # installer in dist-electron/
 ```
-
-The Electron scripts are `npm run electron:dev` and `npm run electron:build`.
 
 ## Status
 
-Personal prototype with no published release. The Video2X path and the encoder are fixed in the code, and pause and resume call PowerShell.
-
-Tested on November 4, 2026 with Video2X 6.4.0, an RTX 5070 and Windows 11, through `npm run dev` in the browser, using 640x360 test clips at 24 fps:
+Personal prototype. Tested on November 4, 2026 with the installed app, Video2X 6.4.0, an RTX 5070 and Windows 11, without Node on the `PATH`, using 640x360 test clips at 24 fps:
 
 - **2x upscale plus 2x frame rate (40 s clip):** 1280x720 at 48 fps, same duration, audio kept.
 - **2x upscale split into 2 parts (5 s clip):** 1280x720, 120 frames, same duration as the source, audio kept.
+- **Pause and resume:** the frame count stops while paused and continues after resuming.
+- **Video2X missing:** the job ends with an error message that names the expected path.
 
-Not tested in that run: the Electron window and installer, pause and resume, the 4x models and subtitles.
+Not tested: the 4x models, subtitles and other machines.
 
 Video2X 6.4.0 crashed on exit in those runs after writing a complete video (`0xC0000005`). The app accepts the file when Video2X has reported that the output was written.
