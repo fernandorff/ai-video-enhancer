@@ -2,6 +2,8 @@
 
 Desktop app that puts a job queue and a live dashboard on top of [Video2X](https://github.com/k4yt3x/video2x), to upscale videos and raise their frame rate with AI models (Real-ESRGAN and RIFE). Built for Windows with an NVIDIA GPU. The interface is in Portuguese.
 
+![Job queue: one video at 30% with live GPU usage, another finished in 2 parts](docs/media/queue.png)
+
 ## What it does
 
 - **Upscaling with Real-ESRGAN:** 3 models (anime, live-action and premium anime). The target can be the original size, a 2x to 4x multiplier, a 720p to 8K preset or custom dimensions.
